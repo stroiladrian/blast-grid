@@ -18,9 +18,9 @@
     #stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 12px; }
     canvas { display: block; border-radius: 10px; border: 1px solid var(--border); box-shadow: 0 20px 60px rgba(0,0,0,0.45); }
     #bar { position: fixed; bottom: 10px; right: 12px; z-index: 5; }
-    #btn-mute { font-size: 12px; font-weight: 600; font-family: inherit; color: var(--muted); background: var(--surface); border: 1px solid var(--border);
+    #btn-mute, #btn-upright { font-size: 12px; font-weight: 600; font-family: inherit; color: var(--muted); background: var(--surface); border: 1px solid var(--border);
       border-radius: 8px; padding: 6px 10px; cursor: pointer; }
-    #btn-mute:hover { color: var(--text); }
+    #btn-mute:hover, #btn-upright:hover { color: var(--text); }
     #touch { display: none; height: 190px; padding: 0 24px calc(16px + env(safe-area-inset-bottom)); align-items: center; justify-content: space-between; }
     @media (pointer: coarse) { #touch { display: flex; } #bar { bottom: calc(196px + env(safe-area-inset-bottom)); right: 50%; transform: translateX(50%); } }
     #dpad { position: relative; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, #1e293b 0%, #0f172a 70%);
@@ -63,18 +63,25 @@
     #lb-status.err { color: #f87171; }
     .foot { display: flex; justify-content: flex-end; margin-top: 16px; }
     /* phones and tablets held sideways: pad left, arena middle, buttons right */
-    @media (pointer: coarse) and (orientation: landscape) {
-      #app { display: grid; grid-template-columns: 148px minmax(0, 1fr) 148px; grid-template-rows: 100%; align-items: center;
+    html.land #app { display: grid; grid-template-columns: 148px minmax(0, 1fr) 148px; grid-template-rows: 100%; align-items: center;
         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-      #stage { grid-column: 2; grid-row: 1; width: 100%; height: 100%; padding: 6px 0; }
-      #touch { display: contents; }
-      #dpad { grid-column: 1; grid-row: 1; justify-self: center; align-self: end; margin-bottom: 24px; width: 128px; height: 128px; }
-      .btns { grid-column: 3; grid-row: 1; justify-self: center; align-self: end; margin-bottom: 28px; flex-direction: column-reverse; align-items: center; gap: 14px; }
-      #btn-bomb { width: 88px; height: 88px; }
-      #btn-det { margin-bottom: 0; width: 58px; height: 58px; }
-      #bar { top: calc(8px + env(safe-area-inset-top)); bottom: auto; right: calc(10px + env(safe-area-inset-right)); left: auto; transform: none; }
-      #net { top: calc(8px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); }
-    }
+    html.land #stage { grid-column: 2; grid-row: 1; width: 100%; height: 100%; padding: 6px 0; }
+    html.land #touch { display: contents; }
+    html.land #dpad { grid-column: 1; grid-row: 1; justify-self: center; align-self: end; margin-bottom: 24px; width: 128px; height: 128px; }
+    html.land .btns { grid-column: 3; grid-row: 1; justify-self: center; align-self: end; margin-bottom: 28px; flex-direction: column-reverse; align-items: center; gap: 14px; }
+    html.land #btn-bomb { width: 88px; height: 88px; }
+    html.land #btn-det { margin-bottom: 0; width: 58px; height: 58px; }
+    html.land #bar { top: calc(8px + env(safe-area-inset-top)); bottom: auto; right: calc(10px + env(safe-area-inset-right)); left: auto; transform: none; }
+    html.land #net { top: calc(8px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); }
+    /* phone held sideways but the screen stays upright (rotation lock, iPhone home-screen apps):
+       turn the whole game 90° ourselves */
+    html.rot #app { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg);
+      /* the game's left edge is the phone's top (notch), its right edge the home bar */
+      padding: 0 max(8px, env(safe-area-inset-bottom)) 0 max(8px, env(safe-area-inset-top)); }
+    html.rot #bar { top: 8px; right: 10px; }
+    html.rot #net { top: 8px; left: 10px; }
+    #btn-upright { display: none; margin-right: 6px; }
+    html.rot #btn-upright { display: inline-block; }
     #rotate { position: fixed; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
       padding: 24px; text-align: center; background: var(--bg); }
     #rotate.show { display: flex; }
@@ -84,7 +91,8 @@
     #rotate h2 { margin: 6px 0 0; font-size: 24px; font-weight: 900; }
     #rotate p { margin: 0; color: #94a3b8; font-size: 15px; line-height: 1.45; max-width: 300px; }
     #rotate button { font: inherit; font-weight: 800; font-size: 15px; min-height: 44px; padding: 0 18px; border-radius: 8px; cursor: pointer; }
-    #rot-full { background: var(--accent); color: #1c0a02; border: 0; }
+    #rot-turn { background: var(--accent); color: #1c0a02; border: 0; }
+    #rot-full { background: #2563eb; color: #fff; border: 0; }
     #rot-skip { background: transparent; color: #94a3b8; border: 1px solid var(--border); }
     @media (prefers-reduced-motion: reduce) { #rotate .phone { animation: none; transform: rotate(-90deg); } }
   </style>
@@ -99,40 +107,41 @@
         <div class="btn" id="btn-bomb">BOMB</div>
       </div>
     </div>
+    <div id="bar"><button id="btn-upright">Upright</button><button id="btn-mute">Sound on</button></div>
+    <div id="net" hidden></div>
+    <div id="lobby" hidden>
+      <div class="card">
+        <h2>Online battle</h2>
+        <p class="sub">Play a friend on another computer or phone. One of you hosts, the other joins with the code.</p>
+        <div id="lb-main">
+          <button id="lb-host" class="primary">Host a game</button>
+          <div class="or">or join your friend's game</div>
+          <div class="row">
+            <input id="lb-code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" />
+            <button id="lb-join" class="join">Join</button>
+          </div>
+        </div>
+        <div id="lb-wait" hidden>
+          <div class="or" style="margin-top:0">Your room code</div>
+          <div class="big-code" id="lb-code-big">····</div>
+          <div class="row link">
+            <input id="lb-link" readonly aria-label="Join link" />
+            <button id="lb-copy" class="ghost">Copy link</button>
+          </div>
+          <div class="foot"><button id="lb-cancel" class="ghost">Cancel</button></div>
+        </div>
+        <p id="lb-status"></p>
+        <div class="foot"><button id="lb-back" class="ghost">Back to menu</button></div>
+      </div>
+    </div>
   </div>
-  <div id="bar"><button id="btn-mute">Sound on</button></div>
-  <div id="net" hidden></div>
   <div id="rotate" aria-live="polite">
     <div class="phone" aria-hidden="true"></div>
     <h2>Turn your phone sideways</h2>
-    <p>Blast Grid plays best in landscape: bigger arena, pad on the left, buttons on the right.</p>
-    <button id="rot-full" hidden>Play fullscreen in landscape</button>
+    <p>Blast Grid plays best in landscape. If your screen doesn't turn, tap <b>Rotate the game</b> and hold the phone sideways.</p>
+    <button id="rot-turn">Rotate the game</button>
+    <button id="rot-full" hidden>Fullscreen landscape</button>
     <button id="rot-skip">Play upright anyway</button>
-  </div>
-  <div id="lobby" hidden>
-    <div class="card">
-      <h2>Online battle</h2>
-      <p class="sub">Play a friend on another computer or phone. One of you hosts, the other joins with the code.</p>
-      <div id="lb-main">
-        <button id="lb-host" class="primary">Host a game</button>
-        <div class="or">or join your friend's game</div>
-        <div class="row">
-          <input id="lb-code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" />
-          <button id="lb-join" class="join">Join</button>
-        </div>
-      </div>
-      <div id="lb-wait" hidden>
-        <div class="or" style="margin-top:0">Your room code</div>
-        <div class="big-code" id="lb-code-big">····</div>
-        <div class="row link">
-          <input id="lb-link" readonly aria-label="Join link" />
-          <button id="lb-copy" class="ghost">Copy link</button>
-        </div>
-        <div class="foot"><button id="lb-cancel" class="ghost">Cancel</button></div>
-      </div>
-      <p id="lb-status"></p>
-      <div class="foot"><button id="lb-back" class="ghost">Back to menu</button></div>
-    </div>
   </div>
   <script type="module" src="/src/main.ts"></script>
 </body>

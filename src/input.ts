@@ -87,7 +87,9 @@ export class Input {
     };
     const update = (e: PointerEvent) => {
       const r = pad.getBoundingClientRect();
-      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      // game turned 90° clockwise on screen: convert the finger movement into game directions
+      if (document.documentElement.classList.contains('rot')) { const t = dx; dx = dy; dy = -t; }
       const len = Math.hypot(dx, dy);
       const max = r.width * 0.3;
       const k = len > max ? max / len : 1;

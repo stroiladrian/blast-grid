@@ -53,7 +53,9 @@ export class Renderer {
 
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const box = this.canvas.parentElement!.getBoundingClientRect();
+    // layout size (not the on-screen box, which is swapped when the game is turned sideways)
+    const el = this.canvas.parentElement!;
+    const box = { width: el.clientWidth, height: el.clientHeight };
     const fit = Math.min(box.width / W, box.height / H);
     const cssW = Math.floor(W * fit), cssH = Math.floor(H * fit);
     this.canvas.style.width = cssW + 'px';

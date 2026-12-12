@@ -148,49 +148,69 @@ joinFromHash();
 window.addEventListener('hashchange', joinFromHash);
 
 // ---------------- phones: prefer landscape ----------------
-// Browsers can't force rotation (iPhone Safari never; Android only in fullscreen),
-// so held upright we show a "turn your phone" screen with an optional fullscreen button.
+// Browsers can't force rotation (iPhone never; Android only in fullscreen), and iPhone
+// home-screen apps or rotation lock can keep the screen upright. So when the phone is
+// held upright we offer to turn the game 90° ourselves ("rot"), which always works.
 {
-  const rot = $('rotate'), rotFull = $('rot-full') as HTMLButtonElement, rotSkip = $('rot-skip');
+  const root = document.documentElement;
+  const rot = $('rotate'), rotFull = $('rot-full') as HTMLButtonElement;
   const coarse = matchMedia('(pointer: coarse)');
   const portrait = matchMedia('(orientation: portrait)');
-  let portraitOk = false;
+  let portraitOk = false, turned = false;
   try { portraitOk = sessionStorage.getItem('blastgrid.portrait') === '1'; } catch { /* ignore */ }
+  try { turned = localStorage.getItem('blastgrid.turned') === '1'; } catch { /* ignore */ }
   const orient = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
-  const canLock = () => !!('requestFullscreen' in document.documentElement && orient && typeof orient.lock === 'function');
-  const update = () => {
+  const canLock = () => !!('requestFullscreen' in root && orient && typeof orient.lock === 'function');
+  const apply = () => {
+    const touch = coarse.matches;
+    const upright = portrait.matches;
     const phone = Math.min(innerWidth, innerHeight) < 700;
-    rot.classList.toggle('show', coarse.matches && portrait.matches && phone && !portraitOk);
+    const doTurn = touch && upright && turned;
+    root.classList.toggle('rot', doTurn);
+    root.classList.toggle('land', touch && (!upright || doTurn));
+    rot.classList.toggle('show', touch && upright && phone && !portraitOk && !turned);
     rotFull.hidden = !canLock();
   };
-  const relayout = () => { update(); renderer.resize(); setTimeout(() => renderer.resize(), 250); setTimeout(() => renderer.resize(), 700); };
+  const relayout = () => { apply(); renderer.resize(); setTimeout(() => renderer.resize(), 250); setTimeout(() => renderer.resize(), 700); };
+  const setTurned = (v: boolean) => {
+    turned = v;
+    try { localStorage.setItem('blastgrid.turned', v ? '1' : '0'); } catch { /* ignore */ }
+    relayout();
+  };
   portrait.addEventListener('change', relayout);
   window.addEventListener('orientationchange', relayout);
-  window.addEventListener('resize', update);
-  rotFull.addEventListener('click', async () => {
-    sound.unlock();
-    try {
-      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-      await orient.lock!('landscape');
-    } catch {
-      rotFull.hidden = true;
-      rot.querySelector('p')!.textContent = "Your browser can't rotate it automatically. Turn your phone sideways (check that rotation lock is off).";
-    }
-    relayout();
-  });
-  rotSkip.addEventListener('click', () => {
+  window.addEventListener('resize', relayout);
+  $('rot-turn').addEventListener('click', () => { sound.unlock(); setTurned(true); });
+  $('btn-upright').addEventListener('click', () => {
+    setTurned(false);
     portraitOk = true;
     try { sessionStorage.setItem('blastgrid.portrait', '1'); } catch { /* ignore */ }
     relayout();
   });
-  update();
+  rotFull.addEventListener('click', async () => {
+    sound.unlock();
+    try {
+      await root.requestFullscreen({ navigationUI: 'hide' });
+      await orient.lock!('landscape');
+    } catch {
+      rotFull.hidden = true;
+    }
+    relayout();
+  });
+  $('rot-skip').addEventListener('click', () => {
+    portraitOk = true;
+    try { sessionStorage.setItem('blastgrid.portrait', '1'); } catch { /* ignore */ }
+    relayout();
+  });
+  apply();
+  renderer.resize();
 }
 
 // ---------------- menus ----------------
 canvas.addEventListener('pointerdown', e => {
   if (lobbyOpen) return;
-  const r = canvas.getBoundingClientRect();
-  const x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H;
+  // offsetX/Y are in the canvas's own coordinates, even when the game is turned sideways
+  const x = (e.offsetX / canvas.clientWidth) * W, y = (e.offsetY / canvas.clientHeight) * H;
   if (game.phase === 'title') {
     const i = renderer.menuHit(x, y);
     if (i !== null) { menuIndex = i; input.tap('MenuSelect'); }
