@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>Blast Grid</title>
+  <meta name="claude:search" content="Blast Grid is a browser arcade game in the style of the classic 1983 maze-bombing games. You steer a small robot through a grid of steel pillars and brick blocks, drop bombs that explode in a cross and set off chain reactions, clear every enemy and find the exit hidden under a brick. Dark slate arena, orange bricks, glowing flames, keyboard and touch controls." />
+  <style>
+    :root { --bg: #0b1020; --surface: #0f172a; --border: #1e293b; --text: #f8fafc; --muted: #64748b; --accent: #f97316; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+    #stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 12px; }
+    canvas { display: block; border-radius: 10px; border: 1px solid var(--border); box-shadow: 0 20px 60px rgba(0,0,0,0.45); }
+    #bar { position: fixed; bottom: 10px; right: 12px; z-index: 5; }
+    #btn-mute { font-size: 12px; font-weight: 600; font-family: inherit; color: var(--muted); background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+    #btn-mute:hover { color: var(--text); }
+    #touch { display: none; height: 190px; padding: 0 24px calc(16px + env(safe-area-inset-bottom)); align-items: center; justify-content: space-between; }
+    @media (pointer: coarse) { #touch { display: flex; } #bar { bottom: calc(196px + env(safe-area-inset-bottom)); right: 50%; transform: translateX(50%); } }
+    #dpad { position: relative; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, #1e293b 0%, #0f172a 70%);
+      border: 1px solid var(--border); touch-action: none; }
+    #dpad::before, #dpad::after { content: ""; position: absolute; background: rgba(148,163,184,0.12); border-radius: 6px; }
+    #dpad::before { left: 50%; top: 14px; bottom: 14px; width: 40px; transform: translateX(-50%); }
+    #dpad::after { top: 50%; left: 14px; right: 14px; height: 40px; transform: translateY(-50%); }
+    #dpad-knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+      background: linear-gradient(#334155, #1e293b); border: 1px solid #475569; z-index: 1; pointer-events: none; transition: transform 40ms; }
+    .btns { display: flex; gap: 18px; align-items: flex-end; }
+    .btn { border-radius: 50%; border: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 800; font-size: 13px; letter-spacing: 0.04em; touch-action: none; }
+    #btn-bomb { width: 96px; height: 96px; background: linear-gradient(#fb923c, #c2410c); box-shadow: 0 6px 0 #7c2d12; }
+    #btn-det { width: 64px; height: 64px; background: linear-gradient(#64748b, #334155); box-shadow: 0 5px 0 #1e293b; margin-bottom: 40px; }
+    .btn.down { transform: translateY(4px); box-shadow: none; }
+    #net { position: fixed; bottom: 10px; left: 12px; z-index: 5; font-size: 12px; font-weight: 700; color: #4ade80; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+    @media (pointer: coarse) { #net { top: 10px; bottom: auto; } }
+    #lobby { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: rgba(2,6,23,0.72); padding: 16px; }
+    #lobby[hidden], #lobby [hidden] { display: none !important; }
+    .card { width: min(420px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+    .card h2 { margin: 0 0 4px; font-size: 22px; font-weight: 800; }
+    .card .sub { margin: 0 0 20px; color: #94a3b8; font-size: 14px; line-height: 1.45; }
+    .card button { font: inherit; font-weight: 800; font-size: 15px; border-radius: 8px; border: 1px solid transparent; min-height: 44px; padding: 0 16px; cursor: pointer; }
+    .primary { width: 100%; background: var(--accent); color: #1c0a02; }
+    .primary:hover { background: #fb923c; }
+    .ghost { background: transparent; color: #94a3b8; border-color: var(--border) !important; }
+    .ghost:hover { color: var(--text); }
+    .or { text-align: center; color: var(--muted); font-size: 13px; margin: 16px 0 10px; }
+    .row { display: flex; gap: 8px; }
+    .row input { flex: 1; min-width: 0; font: inherit; font-size: 20px; font-weight: 800; letter-spacing: 0.25em; text-align: center; text-transform: uppercase;
+      background: #020617; color: var(--text); border: 1px solid #334155; border-radius: 8px; min-height: 44px; }
+    .row input:focus, .card button:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+    .join { background: #2563eb; color: #fff; }
+    .big-code { font-size: 56px; font-weight: 900; letter-spacing: 0.18em; text-align: center; color: #fde68a; margin: 4px 0 12px; }
+    .row.link input { font-size: 12px; letter-spacing: 0; font-weight: 600; text-transform: none; color: #94a3b8; }
+    #lb-status { min-height: 20px; margin: 14px 0 0; font-size: 13px; color: #94a3b8; line-height: 1.45; }
+    #lb-status.err { color: #f87171; }
+    .foot { display: flex; justify-content: flex-end; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="stage"><canvas id="game"></canvas></div>
+    <div id="touch">
+      <div id="dpad"><div id="dpad-knob"></div></div>
+      <div class="btns">
+        <div class="btn" id="btn-det">DET</div>
+        <div class="btn" id="btn-bomb">BOMB</div>
+      </div>
+    </div>
+  </div>
+  <div id="bar"><button id="btn-mute">Sound on</button></div>
+  <div id="net" hidden></div>
+  <div id="lobby" hidden>
+    <div class="card">
+      <h2>Online battle</h2>
+      <p class="sub">Play a friend on another computer or phone. One of you hosts, the other joins with the code.</p>
+      <div id="lb-main">
+        <button id="lb-host" class="primary">Host a game</button>
+        <div class="or">or join your friend's game</div>
+        <div class="row">
+          <input id="lb-code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" />
+          <button id="lb-join" class="join">Join</button>
+        </div>
+      </div>
+      <div id="lb-wait" hidden>
+        <div class="or" style="margin-top:0">Your room code</div>
+        <div class="big-code" id="lb-code-big">····</div>
+        <div class="row link">
+          <input id="lb-link" readonly aria-label="Join link" />
+          <button id="lb-copy" class="ghost">Copy link</button>
+        </div>
+        <div class="foot"><button id="lb-cancel" class="ghost">Cancel</button></div>
+      </div>
+      <p id="lb-status"></p>
+      <div class="foot"><button id="lb-back" class="ghost">Back to menu</button></div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
