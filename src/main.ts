@@ -135,11 +135,14 @@ $('lb-copy').addEventListener('click', async () => {
   setTimeout(() => { $('lb-copy').textContent = 'Copy link'; }, 1500);
 });
 
-// open a join link: …#join-K7Q2
-{
+// open a join link: …#join-K7Q2 (on load, or pasted into a tab that is already open)
+function joinFromHash() {
   const m = /^#join-([A-Za-z0-9]{4})$/.exec(location.hash);
-  if (m) { menuIndex = 2; showLobby(); lbCode.value = cleanCode(m[1]); setTimeout(() => $('lb-join').click(), 50); }
+  if (!m || role !== 'local' || (net && net.role === 'host')) return;
+  menuIndex = 2; showLobby(); lbCode.value = cleanCode(m[1]); setTimeout(() => $('lb-join').click(), 50);
 }
+joinFromHash();
+window.addEventListener('hashchange', joinFromHash);
 
 // ---------------- menus ----------------
 canvas.addEventListener('pointerdown', e => {
