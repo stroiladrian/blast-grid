@@ -4,6 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0b1020" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Blast Grid</title>
   <meta name="claude:search" content="Blast Grid is a browser arcade game in the style of the classic 1983 maze-bombing games. You steer a small robot through a grid of steel pillars and brick blocks, drop bombs that explode in a cross and set off chain reactions, clear every enemy and find the exit hidden under a brick. Dark slate arena, orange bricks, glowing flames, keyboard and touch controls." />
   <style>
@@ -38,6 +41,8 @@
     @media (pointer: coarse) { #net { top: 10px; bottom: auto; } }
     #lobby { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: rgba(2,6,23,0.72); padding: 16px; }
     #lobby[hidden], #lobby [hidden] { display: none !important; }
+    #lobby { overflow-y: auto; align-items: safe center; }
+    @media (max-height: 500px) { #lobby { padding: 8px; } .card { padding: 14px 18px; } .card .sub { margin-bottom: 10px; } .big-code { font-size: 36px; margin: 0 0 6px; } .or { margin: 8px 0 6px; } #lb-status { margin-top: 8px; } .foot { margin-top: 8px; } }
     .card { width: min(420px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
     .card h2 { margin: 0 0 4px; font-size: 22px; font-weight: 800; }
     .card .sub { margin: 0 0 20px; color: #94a3b8; font-size: 14px; line-height: 1.45; }
@@ -57,6 +62,31 @@
     #lb-status { min-height: 20px; margin: 14px 0 0; font-size: 13px; color: #94a3b8; line-height: 1.45; }
     #lb-status.err { color: #f87171; }
     .foot { display: flex; justify-content: flex-end; margin-top: 16px; }
+    /* phones and tablets held sideways: pad left, arena middle, buttons right */
+    @media (pointer: coarse) and (orientation: landscape) {
+      #app { display: grid; grid-template-columns: 148px minmax(0, 1fr) 148px; grid-template-rows: 100%; align-items: center;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+      #stage { grid-column: 2; grid-row: 1; width: 100%; height: 100%; padding: 6px 0; }
+      #touch { display: contents; }
+      #dpad { grid-column: 1; grid-row: 1; justify-self: center; align-self: end; margin-bottom: 24px; width: 128px; height: 128px; }
+      .btns { grid-column: 3; grid-row: 1; justify-self: center; align-self: end; margin-bottom: 28px; flex-direction: column-reverse; align-items: center; gap: 14px; }
+      #btn-bomb { width: 88px; height: 88px; }
+      #btn-det { margin-bottom: 0; width: 58px; height: 58px; }
+      #bar { top: calc(8px + env(safe-area-inset-top)); bottom: auto; right: calc(10px + env(safe-area-inset-right)); left: auto; transform: none; }
+      #net { top: calc(8px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); }
+    }
+    #rotate { position: fixed; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      padding: 24px; text-align: center; background: var(--bg); }
+    #rotate.show { display: flex; }
+    #rotate .phone { width: 64px; height: 108px; border: 4px solid #f97316; border-radius: 14px; position: relative; animation: turn 2.2s ease-in-out infinite; }
+    #rotate .phone::after { content: ""; position: absolute; left: 50%; bottom: 7px; width: 14px; height: 4px; margin-left: -7px; border-radius: 2px; background: #f97316; }
+    @keyframes turn { 0%, 25% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }
+    #rotate h2 { margin: 6px 0 0; font-size: 24px; font-weight: 900; }
+    #rotate p { margin: 0; color: #94a3b8; font-size: 15px; line-height: 1.45; max-width: 300px; }
+    #rotate button { font: inherit; font-weight: 800; font-size: 15px; min-height: 44px; padding: 0 18px; border-radius: 8px; cursor: pointer; }
+    #rot-full { background: var(--accent); color: #1c0a02; border: 0; }
+    #rot-skip { background: transparent; color: #94a3b8; border: 1px solid var(--border); }
+    @media (prefers-reduced-motion: reduce) { #rotate .phone { animation: none; transform: rotate(-90deg); } }
   </style>
 </head>
 <body>
@@ -72,6 +102,13 @@
   </div>
   <div id="bar"><button id="btn-mute">Sound on</button></div>
   <div id="net" hidden></div>
+  <div id="rotate" aria-live="polite">
+    <div class="phone" aria-hidden="true"></div>
+    <h2>Turn your phone sideways</h2>
+    <p>Blast Grid plays best in landscape: bigger arena, pad on the left, buttons on the right.</p>
+    <button id="rot-full" hidden>Play fullscreen in landscape</button>
+    <button id="rot-skip">Play upright anyway</button>
+  </div>
   <div id="lobby" hidden>
     <div class="card">
       <h2>Online battle</h2>

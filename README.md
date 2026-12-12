@@ -31,7 +31,7 @@ In the repo: Settings → Pages → Source: **GitHub Actions** (once).
 Story:
 - Arrows / WASD: move, Space / Z: bomb, X / Shift: detonate (Remote power-up)
 - P / Esc: pause, M: sound
-- Touch: on-screen pad, BOMB and DET buttons
+- Touch: on-screen pad, BOMB and DET buttons. Best held sideways (pad left, buttons right); upright shows a "turn your phone" screen, with a fullscreen-landscape button where the browser supports it (Android). Adding it to the home screen opens it in landscape on Android.
 - Gamepad: stick or d-pad, A bomb, B detonate, Start pause
 
 Battle:

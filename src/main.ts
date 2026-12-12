@@ -147,6 +147,45 @@ function joinFromHash() {
 joinFromHash();
 window.addEventListener('hashchange', joinFromHash);
 
+// ---------------- phones: prefer landscape ----------------
+// Browsers can't force rotation (iPhone Safari never; Android only in fullscreen),
+// so held upright we show a "turn your phone" screen with an optional fullscreen button.
+{
+  const rot = $('rotate'), rotFull = $('rot-full') as HTMLButtonElement, rotSkip = $('rot-skip');
+  const coarse = matchMedia('(pointer: coarse)');
+  const portrait = matchMedia('(orientation: portrait)');
+  let portraitOk = false;
+  try { portraitOk = sessionStorage.getItem('blastgrid.portrait') === '1'; } catch { /* ignore */ }
+  const orient = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+  const canLock = () => !!('requestFullscreen' in document.documentElement && orient && typeof orient.lock === 'function');
+  const update = () => {
+    const phone = Math.min(innerWidth, innerHeight) < 700;
+    rot.classList.toggle('show', coarse.matches && portrait.matches && phone && !portraitOk);
+    rotFull.hidden = !canLock();
+  };
+  const relayout = () => { update(); renderer.resize(); setTimeout(() => renderer.resize(), 250); setTimeout(() => renderer.resize(), 700); };
+  portrait.addEventListener('change', relayout);
+  window.addEventListener('orientationchange', relayout);
+  window.addEventListener('resize', update);
+  rotFull.addEventListener('click', async () => {
+    sound.unlock();
+    try {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      await orient.lock!('landscape');
+    } catch {
+      rotFull.hidden = true;
+      rot.querySelector('p')!.textContent = "Your browser can't rotate it automatically. Turn your phone sideways (check that rotation lock is off).";
+    }
+    relayout();
+  });
+  rotSkip.addEventListener('click', () => {
+    portraitOk = true;
+    try { sessionStorage.setItem('blastgrid.portrait', '1'); } catch { /* ignore */ }
+    relayout();
+  });
+  update();
+}
+
 // ---------------- menus ----------------
 canvas.addEventListener('pointerdown', e => {
   if (lobbyOpen) return;
