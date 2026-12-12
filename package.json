@@ -15,6 +15,7 @@
     "vite-plugin-singlefile": "^2.0.0"
   },
   "dependencies": {
+    "mqtt": "^5.17.0",
     "peerjs": "^1.5.5"
   }
 }

@@ -816,9 +816,11 @@ export class Game {
     this.mode = 'battle';
     this.phase = s.ph; this.phaseT = s.pt; this.round = s.rd; this.time = s.tm; this.hurryDone = !!s.hd;
     this.roundWinner = s.rw; this.shake = Math.max(this.shake, s.sk);
-    const g: T[][] = [];
-    for (let y = 0; y < ROWS; y++) { const row: T[] = []; for (let x = 0; x < COLS; x++) row.push(Number(s.g[y * COLS + x]) as T); g.push(row); }
-    this.grid = g;
+    if (s.g) {
+      const g: T[][] = [];
+      for (let y = 0; y < ROWS; y++) { const row: T[] = []; for (let x = 0; x < COLS; x++) row.push(Number(s.g[y * COLS + x]) as T); g.push(row); }
+      this.grid = g;
+    }
     this.crumbling = s.cr.map(([x, y, t]) => ({ x, y, t }));
     this.powers = s.pw.map(([x, y, kind]) => ({ x, y, kind }));
     while (this.players.length < s.pl.length) this.players.push(this.freshPlayer(this.players.length));
@@ -881,4 +883,4 @@ export class Game {
   }
 }
 
-export type Snapshot = ReturnType<Game['snapshot']>;
+export type Snapshot = Omit<ReturnType<Game['snapshot']>, 'g'> & { g?: string };

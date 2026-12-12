@@ -19,7 +19,8 @@ npm run build:single # one self-contained HTML file in dist-single/
 
 ## Online notes
 - Works from the GitHub Pages site or `npm run dev`. It does not work inside the Claude preview page, which blocks network connections.
-- Some strict networks (office/school Wi-Fi, some mobile carriers) block direct browser-to-browser connections; there is no relay server, so try another network if joining times out.
+- It first tries a direct browser-to-browser connection (WebRTC). If that can't be made within ~6 s (strict NAT, blocked UDP, mixed browsers), it automatically switches to a relay through free public MQTT brokers (shiftr.io public broker on port 443, then EMQX and HiveMQ). The badge bottom-left shows `direct` or `relay` and the delay.
+- If both fail, a network is blocking it (very strict office/school Wi-Fi); try another network or a phone hotspot.
 - Online controls for each player: Arrows/WASD (or touch, or a gamepad), Space bomb, X detonate, Esc leaves.
 
 ## Deploy (GitHub Pages)

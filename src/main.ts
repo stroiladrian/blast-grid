@@ -1,5 +1,5 @@
 import { Game } from './game';
-import type { Mode, Sfx, FxEvent, Dir } from './game';
+import type { Mode, Sfx, FxEvent, Dir, Snapshot } from './game';
 import { Renderer, W, H } from './render';
 import { Input, WASD, ARROWS, TOUCH_DIRS, padDirs } from './input';
 import { SoundSystem } from './audio';
@@ -18,6 +18,8 @@ let outFx: FxEvent[] = [];
 let outSfx: Sfx[] = [];
 let sendT = 0;
 let lastSentDir: Dir | null = null;
+let lastGrid = '';
+let gridT = 0;
 
 game.sfx = s => { sound.play(s); if (role === 'host') outSfx.push(s); };
 
@@ -77,6 +79,7 @@ function startNet(r: 'host' | 'guest', code = '') {
     renderer.localIndex = r === 'host' ? 0 : 1;
     renderer.isGuest = r === 'guest';
     if (r === 'host') {
+      lastGrid = ''; gridT = 0;
       game.onFx = e => outFx.push(e);
       game.newGame('battle');
     } else {
@@ -243,7 +246,11 @@ function guestPredict(dt: number) {
       }
       if (err > 1.2) { P.x = P.netX; P.y = P.netY; }
       else if (!P.moving) { P.x += ex * k(10); P.y += ey * k(10); }
-      else if (err > 0.5) { P.x += ex * k(6); P.y += ey * k(6); }
+      else {
+        // the host's copy lags behind by the connection delay; only correct real drift
+        const slack = 0.35 + P.speed * ((net?.rtt || 100) / 1000) * 0.6;
+        if (err > slack) { P.x += ex * k(6); P.y += ey * k(6); }
+      }
     } else {
       if (err > 2) { P.x = P.netX; P.y = P.netY; }
       else { P.x += ex * k(18); P.y += ey * k(18); }
@@ -283,14 +290,17 @@ function frame(now: number) {
   if (role === 'host' && net) {
     sendT -= dt;
     if (sendT <= 0) {
-      sendT = 1 / 25;
-      net.send({ t: 's', s: game.snapshot(), fx: outFx, sfx: outSfx });
+      sendT = net.mode === 'relay' ? 1 / 15 : 1 / 25;
+      const snap: Snapshot = game.snapshot();
+      gridT -= 1;
+      if (snap.g === lastGrid && gridT > 0) delete snap.g; else { lastGrid = snap.g!; gridT = 15; }
+      net.send({ t: 's', s: snap, fx: outFx, sfx: outSfx });
       outFx = []; outSfx = [];
     }
   }
   if (net && role !== 'local') {
     badgeT -= dt;
-    if (badgeT <= 0) { badgeT = 0.5; netBadge.textContent = `Online ${net.code} • ${Math.round(net.rtt)} ms`; }
+    if (badgeT <= 0) { badgeT = 0.5; netBadge.textContent = `Online ${net.code} • ${net.mode === 'relay' ? 'relay' : 'direct'} • ${Math.round(net.rtt)} ms`; }
   }
 
   if (game.phase !== prevPhase) {
